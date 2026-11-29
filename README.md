@@ -177,7 +177,7 @@ carne run examples/graph.js
 Rebuild the addon first (needs Nim + [boogie](https://github.com/openpeeps/boogie)), then run the suite:
 
 ```bash
-sh native/build.sh
+carne build
 carne test
 ```
 
