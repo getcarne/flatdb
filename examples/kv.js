@@ -6,26 +6,23 @@
 const { kv } = require("pkg/flatdb");
 const os = require("std/os");
 
-async function main() {
-  // Disk-backed: values persist between runs of this script.
-  os.mkdir("./tmp/kv-cache", true);
-  const cache = kv.open("./tmp/kv-cache");
+// Disk-backed: values persist between runs of this script.
+os.mkdir("./tmp/kv-cache", true);
+const cache = kv.open("./tmp/kv-cache");
 
-  // Count our visits. Missing keys return null, not an error.
-  const visits = Number((await cache.get("visits")) || 0) + 1;
-  await cache.put("visits", String(visits));
+// Count our visits. Missing keys return null, not an error.
+const visits = Number((await cache.get("visits")) || 0) + 1;
+await cache.put("visits", String(visits));
 
-  // Stuff a user session in there too (values are strings;
-  // JSON.stringify anything richer).
-  await cache.put("session:ada", JSON.stringify({ role: "admin", since: 2024 }));
+// Stuff a user session in there too (values are strings;
+// JSON.stringify anything richer).
+await cache.put("session:ada", JSON.stringify({ role: "admin", since: 2024 }));
 
-  console.log("visit #" + visits);
-  console.log("sessions cached: " + cache.size);
-  console.log("ada: " + (await cache.get("session:ada")));
+console.log("visit #" + visits);
+console.log("sessions cached: " + cache.size);
+console.log("ada: " + (await cache.get("session:ada")));
 
-  // Tidy up: snapshots the WAL, then releases the handle.
-  await cache.checkpoint();
-  await cache.close();
-}
+// Tidy up: snapshots the WAL, then releases the handle.
+await cache.checkpoint();
+await cache.close();
 
-main();
