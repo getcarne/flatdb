@@ -10,3 +10,8 @@ on:
 jobs:
   test:
     uses: getcarne/action/.github/workflows/test-pkg.yml@main
+    with:
+      # Explicit (not reliant on the +x bit surviving checkout):
+      # shim for carne 0.1.8 lives in native/build.sh, drop it once
+      # flatdb requires carne >= 0.1.9.
+      build-command: sh native/build.sh
