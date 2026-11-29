@@ -6,32 +6,36 @@
 const { graph } = require("pkg/flatdb");
 const os = require("std/os");
 
-os.mkdir("./tmp/social", true);
-const db = graph.open("./tmp/social");
+async function main() {
+  os.mkdir("./tmp/social", true);
+  const db = graph.open("./tmp/social");
 
-const ada = db.node(["Person"], { name: "Ada" });
-const grace = db.node(["Person"], { name: "Grace" });
-const alan = db.node(["Person"], { name: "Alan" });
+  const ada = await db.node(["Person"], { name: "Ada" });
+  const grace = await db.node(["Person"], { name: "Grace" });
+  const alan = await db.node(["Person"], { name: "Alan" });
 
-db.link(ada, grace, "KNOWS", { since: 2021 });
-db.link(grace, alan, "KNOWS", { since: 2023 });
-// Ada and Alan never met — but Grace can introduce them.
+  await db.link(ada, grace, "KNOWS", { since: 2021 });
+  await db.link(grace, alan, "KNOWS", { since: 2023 });
+  // Ada and Alan never met — but Grace can introduce them.
 
-// Direct friends:
-console.log("ada knows: " + JSON.stringify(db.neighbors(ada)));
+  // Direct friends:
+  console.log("ada knows: " + JSON.stringify(await db.neighbors(ada)));
 
-// With relationship details (who, how, since when):
-for (const rel of db.outgoing(ada, "KNOWS")) {
-  const friend = db.getNode(rel.toId);
-  console.log("ada -[" + rel.type + "]-> " + friend.props.name +
-    " (since " + rel.props.since + ")");
+  // With relationship details (who, how, since when):
+  for (const rel of await db.outgoing(ada, "KNOWS")) {
+    const friend = await db.getNode(rel.toId);
+    console.log("ada -[" + rel.type + "]-> " + friend.props.name +
+      " (since " + rel.props.since + ")");
+  }
+
+  // Everyone labelled Person:
+  console.log("people: " + (await db.findByLabel("Person")).length);
+
+  // Friends of friends, up to 2 hops (start node comes first):
+  const reachable = (await db.bfs(ada, 2)).filter((id) => id !== ada);
+  console.log("reachable from ada: " + JSON.stringify(reachable));
+
+  await db.close();
 }
 
-// Everyone labelled Person:
-console.log("people: " + db.findByLabel("Person").length);
-
-// Friends of friends, up to 2 hops (start node comes first):
-const reachable = db.bfs(ada, 2).filter((id) => id !== ada);
-console.log("reachable from ada: " + JSON.stringify(reachable));
-
-db.close();
+main();

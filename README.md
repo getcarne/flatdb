@@ -27,11 +27,15 @@ carne pkg develop /path/to/flatdb
 const { kv, rdbms } = require("pkg/flatdb");
 
 const store = kv.open(":memory:");
-store.put("greeting", "hello");
-store.get("greeting"); // "hello"
+await store.put("greeting", "hello");
+await store.get("greeting"); // "hello"
 ```
 
-Every `open()` returns a store instance. `":memory:"` (or `""`) opens
+Every data operation is async by default; the `Sync`-suffixed twin
+runs inline (`store.putSync("k", "v")`). `open()` and the `size`
+getter are sync-only. Every `open()` returns a store instance.
+`":memory:"` (or `""`) opens an in-memory store; anything else is a
+directory for disk + WAL files. `":memory:"` (or `""`) opens
 an in-memory store; anything else is a directory for disk + WAL files.
 Missing keys/rows return `null`. Wrong shapes throw `TypeError`.
 
@@ -40,13 +44,13 @@ Missing keys/rows return `null`. Wrong shapes throw `TypeError`.
 ```js
 const { kv } = require("pkg/flatdb");
 const store = kv.open(":memory:"); // or kv.open("./data", { wal: true })
-store.put("greeting", "hello");
-store.get("greeting"); // "hello"
-store.has("greeting"); // true
-store.size;            // 1
-store.delete("greeting");
-store.checkpoint();
-store.close();
+await store.put("greeting", "hello");
+await store.get("greeting"); // "hello"
+await store.has("greeting"); // true
+store.size; // 1 (sync-only getter)
+await store.delete("greeting");
+await store.checkpoint();
+await store.close();
 ```
 
 ## docs — JSON documents
@@ -54,13 +58,13 @@ store.close();
 ```js
 const { docs } = require("pkg/flatdb");
 const store = docs.open("./data", { name: "documents" });
-store.insert("k1", { name: "Alice", age: 30 }); // fails on duplicates
-store.upsert("k1", { name: "Alice", age: 31 });
-store.get("k1"); // { name: "Alice", age: 31 }
-store.has("k1");
-store.delete("k1");
-store.checkpoint();
-store.close();
+await store.insert("k1", { name: "Alice", age: 30 }); // fails on duplicates
+await store.upsert("k1", { name: "Alice", age: 31 });
+await store.get("k1"); // { name: "Alice", age: 31 }
+await store.has("k1");
+await store.delete("k1");
+await store.checkpoint();
+await store.close();
 ```
 
 ## rdbms — typed tables
@@ -72,7 +76,7 @@ pass `pkMode: "manual"` for application-assigned keys of any type.
 ```js
 const { rdbms } = require("pkg/flatdb");
 const db = rdbms.open(":memory:");
-db.createTable({
+await db.createTable({
   name: "users", primaryKey: "id",
   columns: [
     { name: "id", type: "int" },
@@ -80,12 +84,12 @@ db.createTable({
     { name: "age", type: "int", nullable: true },
   ],
 });
-const pk = db.insert("users", { name: "Alice", age: 30 }); // -> "1"
-db.insert("users", { name: "Bob" }, "42");                 // explicit pk
-db.get("users", pk);      // { name: "Alice", age: 30, id: 1 }
-db.delete("users", pk);
-db.checkpoint();
-db.close();
+const pk = await db.insert("users", { name: "Alice", age: 30 }); // -> "1"
+await db.insert("users", { name: "Bob" }, "42");                 // explicit pk
+await db.get("users", pk);      // { name: "Alice", age: 30, id: 1 }
+await db.delete("users", pk);
+await db.checkpoint();
+await db.close();
 ```
 
 ## vector — embeddings + nearest neighbor
@@ -96,15 +100,15 @@ search to a locality subset.
 ```js
 const { vector } = require("pkg/flatdb");
 const db = vector.open(":memory:");
-db.createCollection("emb", 3);
-db.insert("emb", "doc-1", [0.1, 0.2, 0.3], "tenant-7");
-db.get("emb", "doc-1"); // [0.1, 0.2, 0.3]
-db.nearest("emb", [0.11, 0.19, 0.31], 2); // [{ pk, score }]
-db.nearest("emb", [0.11, 0.19, 0.31], 2, { partition: "tenant-7" });
-db.nearest("emb", [0.11, 0.19, 0.31], 2, { metric: "l2" });
-db.delete("emb", "doc-1");
-db.checkpoint();
-db.close();
+await db.createCollection("emb", 3);
+await db.insert("emb", "doc-1", [0.1, 0.2, 0.3], "tenant-7");
+await db.get("emb", "doc-1"); // [0.1, 0.2, 0.3]
+await db.nearest("emb", [0.11, 0.19, 0.31], 2); // [{ pk, score }]
+await db.nearest("emb", [0.11, 0.19, 0.31], 2, { partition: "tenant-7" });
+await db.nearest("emb", [0.11, 0.19, 0.31], 2, { metric: "l2" });
+await db.delete("emb", "doc-1");
+await db.checkpoint();
+await db.close();
 ```
 
 ## columnar — analytics tables
@@ -116,7 +120,7 @@ Column types: `int64`, `float64`, `bool`, `string`, `json`. Filters:
 ```js
 const { columnar } = require("pkg/flatdb");
 const db = columnar.open("./data");
-db.createTable({
+await db.createTable({
   name: "events", primaryKey: "id",
   columns: [
     { name: "id", type: "int64" },
@@ -124,18 +128,18 @@ db.createTable({
     { name: "amount", type: "float64" },
   ],
 });
-db.insertBatch("events", [
+await db.insertBatch("events", [
   { id: 1, user: "alice", amount: 10.5 },
   { id: 2, user: "bob", amount: 25.0 },
 ]);
-db.scan("events", ["id", "user"],
+await db.scan("events", ["id", "user"],
   { filters: [{ column: "amount", op: "gt", value: 20 }], limit: 10 });
-db.aggregate("events", [
+await db.aggregate("events", [
   { column: "", kind: "count", alias: "cnt" },
   { column: "amount", kind: "avg", alias: "avg_amount" },
 ]);
-db.checkpoint();
-db.close();
+await db.checkpoint();
+await db.close();
 ```
 
 ## graph — nodes, relationships, traversals
@@ -143,15 +147,15 @@ db.close();
 ```js
 const { graph } = require("pkg/flatdb");
 const db = graph.open("./data");
-const alice = db.node(["Person"], { name: "Alice" });
-const bob = db.node(["Person"], { name: "Bob" });
-db.link(alice, bob, "KNOWS", { since: 2024 });
-db.neighbors(alice);          // [bob]
-db.outgoing(alice, "KNOWS");  // [{ id, fromId, toId, type, props }]
-db.getNode(alice);            // { id, labels, props }
-db.findByLabel("Person");     // [{ id, labels, props }]
-db.bfs(alice, 2);             // ids reachable within 2 hops (start first)
-db.close();
+const alice = await db.node(["Person"], { name: "Alice" });
+const bob = await db.node(["Person"], { name: "Bob" });
+await db.link(alice, bob, "KNOWS", { since: 2024 });
+await db.neighbors(alice);          // [bob]
+await db.outgoing(alice, "KNOWS");  // [{ id, fromId, toId, type, props }]
+await db.getNode(alice);            // { id, labels, props }
+await db.findByLabel("Person");     // [{ id, labels, props }]
+await db.bfs(alice, 2);             // ids reachable within 2 hops (start first)
+await db.close();
 ```
 
 ## Examples

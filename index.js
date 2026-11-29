@@ -4,15 +4,20 @@
  * Native engine (Nim + boogie) in `./native/flatdb.nim`, grouped here
  * into one namespace per store. The loader resolves `./native/flatdb`
  * to the platform prebuilt (`native/flatdb.<os>-<arch>.addon`).
- * Each `open()` returns a store instance;
+ * Each `open()` returns a store instance (sync);
  * scalar type checking lives at the native boundary (wrong types throw
  * TypeError), so this file only adapts shapes and composes behavior.
  *
+ * Every data operation comes in two flavors: the plain method is async
+ * (a rejected promise on bad shapes) and the `Sync`-suffixed twin runs
+ * inline (throws). `open()` and the `size` getter are sync-only.
+ *
  * @example
- * const { kv, rdbms } = require("pkg/flatdb");
+ * const { kv } = require("pkg/flatdb");
  * const store = kv.open(":memory:");
- * store.put("greeting", "hello");
- * store.get("greeting"); // "hello"
+ * await store.put("greeting", "hello");
+ * await store.get("greeting"); // "hello"
+ * store.putSync("bye", "ciao"); // inline twin
  */
 const native = require("./native/flatdb");
 
@@ -24,26 +29,44 @@ class KvStore {
   constructor(handle) {
     this._h = handle;
   }
-  put(key, value) {
-    native.kvPut(this._h, key, value);
+  async put(key, value) {
+    return native.kvPut(this._h, key, value);
   }
-  get(key) {
+  putSync(key, value) {
+    return native.kvPut(this._h, key, value);
+  }
+  async get(key) {
     return native.kvGet(this._h, key);
   }
-  has(key) {
+  getSync(key) {
+    return native.kvGet(this._h, key);
+  }
+  async has(key) {
     return native.kvHas(this._h, key);
   }
-  delete(key) {
+  hasSync(key) {
+    return native.kvHas(this._h, key);
+  }
+  async delete(key) {
+    return native.kvDelete(this._h, key);
+  }
+  deleteSync(key) {
     return native.kvDelete(this._h, key);
   }
   get size() {
     return native.kvLen(this._h);
   }
-  checkpoint() {
-    native.kvCheckpoint(this._h);
+  async checkpoint() {
+    return native.kvCheckpoint(this._h);
   }
-  close() {
-    native.kvClose(this._h);
+  checkpointSync() {
+    return native.kvCheckpoint(this._h);
+  }
+  async close() {
+    return native.kvClose(this._h);
+  }
+  closeSync() {
+    return native.kvClose(this._h);
   }
 }
 
@@ -51,26 +74,47 @@ class DocsStore {
   constructor(handle) {
     this._h = handle;
   }
-  insert(key, doc) {
-    native.docsInsert(this._h, key, doc);
+  async insert(key, doc) {
+    return native.docsInsert(this._h, key, doc);
   }
-  upsert(key, doc) {
-    native.docsUpsert(this._h, key, doc);
+  insertSync(key, doc) {
+    return native.docsInsert(this._h, key, doc);
   }
-  get(key) {
+  async upsert(key, doc) {
+    return native.docsUpsert(this._h, key, doc);
+  }
+  upsertSync(key, doc) {
+    return native.docsUpsert(this._h, key, doc);
+  }
+  async get(key) {
     return native.docsGet(this._h, key);
   }
-  has(key) {
+  getSync(key) {
+    return native.docsGet(this._h, key);
+  }
+  async has(key) {
     return native.docsHas(this._h, key);
   }
-  delete(key) {
+  hasSync(key) {
+    return native.docsHas(this._h, key);
+  }
+  async delete(key) {
     return native.docsDelete(this._h, key);
   }
-  checkpoint() {
-    native.docsCheckpoint(this._h);
+  deleteSync(key) {
+    return native.docsDelete(this._h, key);
   }
-  close() {
-    native.docsClose(this._h);
+  async checkpoint() {
+    return native.docsCheckpoint(this._h);
+  }
+  checkpointSync() {
+    return native.docsCheckpoint(this._h);
+  }
+  async close() {
+    return native.docsClose(this._h);
+  }
+  closeSync() {
+    return native.docsClose(this._h);
   }
 }
 
@@ -78,26 +122,47 @@ class RdbmsStore {
   constructor(handle) {
     this._h = handle;
   }
-  createTable(def) {
-    native.rdbmsCreateTable(this._h, def);
+  async createTable(def) {
+    return native.rdbmsCreateTable(this._h, def);
   }
-  insert(table, row, pk) {
+  createTableSync(def) {
+    return native.rdbmsCreateTable(this._h, def);
+  }
+  async insert(table, row, pk) {
     if (pk === undefined) {
       return native.rdbmsInsert(this._h, table, row);
     }
-    native.rdbmsInsertWithPk(this._h, table, pk, row);
+    return native.rdbmsInsertWithPk(this._h, table, pk, row);
   }
-  get(table, pk) {
+  insertSync(table, row, pk) {
+    if (pk === undefined) {
+      return native.rdbmsInsert(this._h, table, row);
+    }
+    return native.rdbmsInsertWithPk(this._h, table, pk, row);
+  }
+  async get(table, pk) {
     return native.rdbmsGet(this._h, table, pk);
   }
-  delete(table, pk) {
+  getSync(table, pk) {
+    return native.rdbmsGet(this._h, table, pk);
+  }
+  async delete(table, pk) {
     return native.rdbmsDelete(this._h, table, pk);
   }
-  checkpoint() {
-    native.rdbmsCheckpoint(this._h);
+  deleteSync(table, pk) {
+    return native.rdbmsDelete(this._h, table, pk);
   }
-  close() {
-    native.rdbmsClose(this._h);
+  async checkpoint() {
+    return native.rdbmsCheckpoint(this._h);
+  }
+  checkpointSync() {
+    return native.rdbmsCheckpoint(this._h);
+  }
+  async close() {
+    return native.rdbmsClose(this._h);
+  }
+  closeSync() {
+    return native.rdbmsClose(this._h);
   }
 }
 
@@ -105,26 +170,47 @@ class VectorStore {
   constructor(handle) {
     this._h = handle;
   }
-  createCollection(name, dimension) {
-    native.vecCreateCollection(this._h, name, dimension);
+  async createCollection(name, dimension) {
+    return native.vecCreateCollection(this._h, name, dimension);
   }
-  insert(collection, pk, vec, partition) {
-    native.vecInsert(this._h, collection, pk, vec, partition);
+  createCollectionSync(name, dimension) {
+    return native.vecCreateCollection(this._h, name, dimension);
   }
-  get(collection, pk) {
+  async insert(collection, pk, vec, partition) {
+    return native.vecInsert(this._h, collection, pk, vec, partition);
+  }
+  insertSync(collection, pk, vec, partition) {
+    return native.vecInsert(this._h, collection, pk, vec, partition);
+  }
+  async get(collection, pk) {
     return native.vecGet(this._h, collection, pk);
   }
-  delete(collection, pk) {
+  getSync(collection, pk) {
+    return native.vecGet(this._h, collection, pk);
+  }
+  async delete(collection, pk) {
     return native.vecDelete(this._h, collection, pk);
   }
-  nearest(collection, query, k, opts) {
+  deleteSync(collection, pk) {
+    return native.vecDelete(this._h, collection, pk);
+  }
+  async nearest(collection, query, k, opts) {
     return native.vecNearest(this._h, collection, query, k, optsOf(opts));
   }
-  checkpoint() {
-    native.vecCheckpoint(this._h);
+  nearestSync(collection, query, k, opts) {
+    return native.vecNearest(this._h, collection, query, k, optsOf(opts));
   }
-  close() {
-    native.vecClose(this._h);
+  async checkpoint() {
+    return native.vecCheckpoint(this._h);
+  }
+  checkpointSync() {
+    return native.vecCheckpoint(this._h);
+  }
+  async close() {
+    return native.vecClose(this._h);
+  }
+  closeSync() {
+    return native.vecClose(this._h);
   }
 }
 
@@ -132,23 +218,41 @@ class ColumnarStore {
   constructor(handle) {
     this._h = handle;
   }
-  createTable(schema) {
-    native.colCreateTable(this._h, schema);
+  async createTable(schema) {
+    return native.colCreateTable(this._h, schema);
   }
-  insertBatch(table, rows) {
-    native.colInsertBatch(this._h, table, rows);
+  createTableSync(schema) {
+    return native.colCreateTable(this._h, schema);
   }
-  scan(table, columns, opts) {
+  async insertBatch(table, rows) {
+    return native.colInsertBatch(this._h, table, rows);
+  }
+  insertBatchSync(table, rows) {
+    return native.colInsertBatch(this._h, table, rows);
+  }
+  async scan(table, columns, opts) {
     return native.colScan(this._h, table, columns, optsOf(opts));
   }
-  aggregate(table, specs, opts) {
+  scanSync(table, columns, opts) {
+    return native.colScan(this._h, table, columns, optsOf(opts));
+  }
+  async aggregate(table, specs, opts) {
     return native.colAggregate(this._h, table, specs, optsOf(opts));
   }
-  checkpoint() {
-    native.colCheckpoint(this._h);
+  aggregateSync(table, specs, opts) {
+    return native.colAggregate(this._h, table, specs, optsOf(opts));
   }
-  close() {
-    native.colClose(this._h);
+  async checkpoint() {
+    return native.colCheckpoint(this._h);
+  }
+  checkpointSync() {
+    return native.colCheckpoint(this._h);
+  }
+  async close() {
+    return native.colClose(this._h);
+  }
+  closeSync() {
+    return native.colClose(this._h);
   }
 }
 
@@ -156,29 +260,53 @@ class GraphStore {
   constructor(handle) {
     this._h = handle;
   }
-  node(labels, props) {
+  async node(labels, props) {
     return native.graphNode(this._h, labels, optsOf(props));
   }
-  link(fromId, toId, relType, props) {
-    return native.graphLink(this._h, fromId, toId, relType, optsOf(props));
+  nodeSync(labels, props) {
+    return native.graphNode(this._h, labels, optsOf(props));
   }
-  getNode(id) {
+  async link(fromId, toId, relType, props) {
+    return native.graphLink(this._h, fromId, toId, relType, props);
+  }
+  linkSync(fromId, toId, relType, props) {
+    return native.graphLink(this._h, fromId, toId, relType, props);
+  }
+  async getNode(id) {
     return native.graphGetNode(this._h, id);
   }
-  neighbors(id, relType) {
+  getNodeSync(id) {
+    return native.graphGetNode(this._h, id);
+  }
+  async neighbors(id, relType) {
     return native.graphNeighbors(this._h, id, relType);
   }
-  outgoing(id, relType) {
+  neighborsSync(id, relType) {
+    return native.graphNeighbors(this._h, id, relType);
+  }
+  async outgoing(id, relType) {
     return native.graphOutgoing(this._h, id, relType);
   }
-  findByLabel(label) {
+  outgoingSync(id, relType) {
+    return native.graphOutgoing(this._h, id, relType);
+  }
+  async findByLabel(label) {
     return native.graphFindByLabel(this._h, label);
   }
-  bfs(start, maxDepth, relType) {
+  findByLabelSync(label) {
+    return native.graphFindByLabel(this._h, label);
+  }
+  async bfs(start, maxDepth, relType) {
     return native.graphBfs(this._h, start, maxDepth, relType);
   }
-  close() {
-    native.graphClose(this._h);
+  bfsSync(start, maxDepth, relType) {
+    return native.graphBfs(this._h, start, maxDepth, relType);
+  }
+  async close() {
+    return native.graphClose(this._h);
+  }
+  closeSync() {
+    return native.graphClose(this._h);
   }
 }
 
