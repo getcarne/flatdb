@@ -181,14 +181,6 @@ sh native/build.sh
 carne test
 ```
 
-## Notes
-
-- Calls are synchronous (boogie is sync); the addon serializes them
-  on one lock, so concurrent http workers stay safe.
-- `boogie` is LGPL-3.0-or-later: the compiled `.addon` links it in.
-  Keep the source offer / license note in mind when distributing
-  binaries.
-
 ## License
 
 MIT.
