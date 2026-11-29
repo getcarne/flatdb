@@ -1,5 +1,5 @@
 const { test, expect } = require("std/test");
-const { rdbms } = require("../index.js");
+const { rdbms } = require("../lib/index.js");
 
 test("rdbms typed rows with serial pk", () => {
   const db = rdbms.open(":memory:");

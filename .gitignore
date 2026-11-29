@@ -1,5 +1,5 @@
-native/*.addon
-native/nimcache/
+lib/native/*.addon
+lib/native/nimcache/
 nimcache/
 tmp/
 .DS_Store

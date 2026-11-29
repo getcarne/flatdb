@@ -1,6 +1,6 @@
 const { test, expect } = require("std/test");
 const os = require("std/os");
-const { graph } = require("../index.js");
+const { graph } = require("../lib/index.js");
 
 test("graph nodes, links, traversals", () => {
   const dir = os.tmpdir() + "/flatdb-graph-" + Date.now();

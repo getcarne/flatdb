@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "description": "A collection of WAL-based flat stores",
   "license": "MIT",
-  "main": "index.js",
+  "main": "lib/index.js",
   "scripts": {
-    "build": "sh native/build.sh",
+    "build": "sh lib/native/build.sh",
     "test": "carne test"
   },
   "author": "George Lemon",

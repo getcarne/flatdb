@@ -1,5 +1,5 @@
 const { test, expect } = require("std/test");
-const flatdb = require("../index.js");
+const flatdb = require("../lib/index.js");
 
 test("exposes one namespace per store", () => {
   expect(typeof flatdb.kv.open).toBe("function");

@@ -4,7 +4,7 @@ version       = "0.1.0"
 author        = "George Lemon"
 description   = "A collection of WAL-based flat stores"
 license       = "MIT"
-srcDir        = "native"
+srcDir        = "lib/native"
 
 # Dependencies
 
