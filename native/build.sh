@@ -1,6 +1,5 @@
 #!/bin/sh
-# Builds the flatdb native addon (carne resolves as a Nim package via
-# nimble or clue; CARNE_SRC overrides with a checkout).
+# Builds the native addon (run from anywhere; output lands in
+# native/flatdb.<os>-<arch>.addon).
 set -e
-HERE="$(dirname "$0")"
-carne build "$HERE/flatdb.nim" "$HERE/flatdb.addon"
+cd "$(dirname "$0")/.." && carne build

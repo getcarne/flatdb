@@ -9,5 +9,5 @@ srcDir        = "native"
 # Dependencies
 
 requires "nim >= 2.0.0"
-requires "carne >= 0.1.8"
-requires "boogie >= 0.2.2"
+requires "carne >= 0.1.7"
+requires "boogie >= 0.2.1"

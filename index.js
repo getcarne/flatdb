@@ -1,8 +1,10 @@
 /**
  * flatdb — a collection of WAL-based embedded data stores.
  *
- * Native engine (Nim + boogie) in `./native/flatdb.addon`, grouped here
- * into one namespace per store. Each `open()` returns a store instance;
+ * Native engine (Nim + boogie) in `./native/flatdb.nim`, grouped here
+ * into one namespace per store. The loader resolves `./native/flatdb`
+ * to the platform prebuilt (`native/flatdb.<os>-<arch>.addon`).
+ * Each `open()` returns a store instance;
  * scalar type checking lives at the native boundary (wrong types throw
  * TypeError), so this file only adapts shapes and composes behavior.
  *
@@ -12,7 +14,7 @@
  * store.put("greeting", "hello");
  * store.get("greeting"); // "hello"
  */
-const native = require("./native/flatdb.addon");
+const native = require("./native/flatdb");
 
 function optsOf(opts) {
   return opts === undefined ? undefined : opts;
