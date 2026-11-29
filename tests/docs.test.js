@@ -1,6 +1,6 @@
 const { test, expect } = require("std/test");
 const os = require("std/os");
-const { docs } = require("../lib/index.js");
+const { docs } = require("../index.js");
 
 function tmpPath(name) {
   const dir = os.tmpdir() + "/flatdb-docs-" + Date.now() + "-" + name;

@@ -1,6 +1,6 @@
 const { test, expect } = require("std/test");
 const os = require("std/os");
-const { columnar } = require("../lib/index.js");
+const { columnar } = require("../index.js");
 
 test("columnar batch insert, scan, aggregate", () => {
   const dir = os.tmpdir() + "/flatdb-col-" + Date.now();

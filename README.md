@@ -173,7 +173,7 @@ carne run examples/graph.js
 Rebuild the addon first (needs Nim + boogie), then run the suite:
 
 ```bash
-sh lib/native/build.sh
+sh native/build.sh
 carne test
 ```
 

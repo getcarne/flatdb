@@ -1,5 +1,5 @@
 const { test, expect } = require("std/test");
-const { kv } = require("../lib/index.js");
+const { kv } = require("../index.js");
 
 test("kv round-trips strings in memory", () => {
   const store = kv.open(":memory:");

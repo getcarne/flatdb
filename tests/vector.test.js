@@ -1,5 +1,5 @@
 const { test, expect } = require("std/test");
-const { vector } = require("../lib/index.js");
+const { vector } = require("../index.js");
 
 test("vector insert/get/nearest/delete", () => {
   const db = vector.open(":memory:");
